@@ -194,3 +194,17 @@ Made by Jake Schincariol, [opusjake.ai](https://opusjake.ai). Siblings:
 ## License
 
 MIT. Take it, change it, ship it.
+
+## Modo Brasil (fork Froggerr10)
+
+Este fork adapta o CFO, o Pricing, o painel de consumidores e o plano final ao Brasil. A versao original do autor esta preservada na branch `original`.
+
+- **Imposto dentro do preco.** `"brasil": {"regime": "simples", "anexo": "I"}` calcula a aliquota efetiva do Simples Nacional pelas tabelas da LC 123/2006 (LC 155/2016). Para Lucro Presumido ou Real, use `{"regime": "manual", "aliquota_pct": N}` com a aliquota do seu contador (a CBS substitui PIS e Cofins em 2027).
+- **MDR, antecipacao e comissao de canal como percentual do preco** (`percent_of_price`), para que os cenarios de preco fiquem certos.
+- **Preco para margem-alvo por divisao (gross-up):** `unit_economics.py founder/numbers.json --margem-alvo 15`.
+- **Painel em reais e em portugues:** `"currency": "BRL", "income_period": "month"` no `customer.json`.
+- **Pricing le "R$ 12,50"** (`van_westendorp.py ... --moeda BRL`) e o plano sai em R$.
+
+Exemplo: `skills/founder-cfo/example.br.json`. Testes: `python3 -m unittest discover -s tests`.
+
+Nao e consultoria contabil: confirme regime, anexo e Fator R com um contador.
