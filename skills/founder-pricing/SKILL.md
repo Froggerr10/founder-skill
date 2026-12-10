@@ -23,6 +23,9 @@ Tool in this folder:
 python3 "${CLAUDE_SKILL_DIR}/van_westendorp.py" founder/panel/answers --price 6.50 --out founder/pricing-curve.md
 ```
 
+In Brazil add `--moeda BRL`. Answers written as "R$ 12,50" or "1.234,50" are read
+correctly.
+
 ## Step 1: what buyers said
 
 If `/founder-consumer` ran, every buyer answered four price questions. Run the
@@ -57,6 +60,19 @@ each:
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/../founder-cfo/unit_economics.py" founder/numbers.json --price 7.00
 ```
+
+And the floor price for the net margin the business needs (in Brazil this grosses
+up Simples, MDR and commissions by division, not by adding percentages):
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/../founder-cfo/unit_economics.py" founder/numbers.json --margem-alvo 15
+```
+
+In Brazil, compare prices channel by channel: the same shelf price leaves a very
+different margin on a marketplace, in your own online store (MDR only) and in a
+shop (card mix). If the business sells in more than one channel, keep one
+`numbers.json` per channel (`numbers.marketplace.json`, `numbers.loja.json`) and
+recommend a price per channel.
 
 ## Step 4: decide
 

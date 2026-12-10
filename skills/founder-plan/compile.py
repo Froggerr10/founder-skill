@@ -67,6 +67,14 @@ def _strip_h1(text):
     return "\n".join(("#" + l) if l.startswith("#") else l for l in lines).strip()
 
 
+def _m(v, numbers, decimals=0):
+    """Money in the plan's currency: $1,234 or R$ 1.234."""
+    s = ("{:,.%df}" % decimals).format(abs(v))
+    if numbers.get("currency") == "BRL":
+        return "R$ " + s.replace(",", "_").replace(".", ",").replace("_", ".")
+    return "$" + s
+
+
 def verdict(d, min_buy_rate=0.25):
     """Return (verdict, checks, numbers, panel). checks = [(ok, text)]."""
     checks = []
@@ -77,11 +85,11 @@ def verdict(d, min_buy_rate=0.25):
         numbers = ue.analyse(json.loads(raw))
         u = numbers["unit"]
         c = numbers["contribution"]
-        checks.append((c > 0, "Each %s earns $%.2f before fixed costs (%.0f%% contribution)." % (u, c, numbers["contribution_pct"] * 100)
-                       if c > 0 else "Each %s LOSES $%.2f before fixed costs." % (u, -c)))
+        checks.append((c > 0, "Each %s earns %s before fixed costs (%.0f%% contribution)." % (u, _m(c, numbers, 2), numbers["contribution_pct"] * 100)
+                       if c > 0 else "Each %s LOSES %s before fixed costs." % (u, _m(-c, numbers, 2))))
         y = numbers["year1_profit"]
-        checks.append((y > 0, "Year 1 operating profit: $%s." % "{:,.0f}".format(y) if y > 0
-                       else "Year 1 operating LOSS: $%s." % "{:,.0f}".format(-y)))
+        checks.append((y > 0, "Year 1 operating profit: %s." % _m(y, numbers) if y > 0
+                       else "Year 1 operating LOSS: %s." % _m(-y, numbers)))
         be, cap = numbers["breakeven_per_day"], numbers["capacity_per_day"]
         if cap is not None:
             fits = not math.isinf(be) and be <= float(cap)
@@ -121,12 +129,12 @@ def compile_plan(d, min_buy_rate=0.25):
     if numbers:
         be = numbers["breakeven_per_day"]
         L += ["| key number | |", "| --- | ---: |",
-              "| Price | $%.2f a %s |" % (numbers["price"], numbers["unit"]),
+              "| Price | %s a %s |" % (_m(numbers["price"], numbers, 2), numbers["unit"]),
               "| Profit margin at plan | %.0f%% per %s |" % (numbers["margin_at_plan"] * 100, numbers["unit"]),
               "| Break-even | %s %ss a day |" % ("never" if math.isinf(be) else "{:,.0f}".format(math.ceil(be)), numbers["unit"]),
-              "| Year 1 operating profit | $%s |" % "{:,.0f}".format(numbers["year1_profit"]),
-              "| Startup spend | $%s |" % "{:,.0f}".format(numbers["startup"]),
-              "| Cash needed before it pays for itself | $%s |" % "{:,.0f}".format(numbers["cash_needed"]),
+              "| Year 1 operating profit | %s%s |" % ("-" if numbers["year1_profit"] < 0 else "", _m(numbers["year1_profit"], numbers)),
+              "| Startup spend | %s |" % _m(numbers["startup"], numbers),
+              "| Cash needed before it pays for itself | %s |" % _m(numbers["cash_needed"], numbers),
               "| Startup money earned back | %s |" % ("month %d" % numbers["payback_month"] if numbers["payback_month"] else "not in year 1")]
         if panel:
             L.append("| Buyer panel | %d buy · %d pass |" % (panel["buys"], panel["passes"]))

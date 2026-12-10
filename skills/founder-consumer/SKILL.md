@@ -37,6 +37,9 @@ Write `founder/customer.json` (shape: `customer.example.json` in this folder):
 
 - `business`, and `target`: who the customer is, in one specific line.
 - `segments`: 2 to 4 groups with a `share` and an `income` range [low, high].
+- Brasil: add `"currency": "BRL"` and `"income_period": "month"` and give incomes as
+  monthly reais (ex.: [2500, 6000]). The buyers then think in reais, are told they
+  live in Brazil, and write their reasons and objections in Portuguese.
 - `behaviours`: 4 to 8 buying behaviours with a `share` and a `how` line
   (daily regular, deal hunter, reads every review, loyal to a competitor...).
 - `objections`: the 4 to 8 doubts this kind of buyer really has.

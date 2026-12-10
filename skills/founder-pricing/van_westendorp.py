@@ -42,8 +42,19 @@ class PricingError(Exception):
 
 
 def _f(v):
+    """A price from a number or text: 6.5, "$6.50", "1,234.50", "R$ 12,50", "R$ 1.234,50"."""
+    if isinstance(v, (int, float)):
+        x = float(v)
+        return x if x > 0 else None
+    t = str(v).replace("R$", "").replace("$", "").replace(" ", "").strip()
+    if "," in t and "." in t:
+        # whichever comes last is the decimal mark
+        t = t.replace(".", "").replace(",", ".") if t.rfind(",") > t.rfind(".") else t.replace(",", "")
+    elif "," in t:
+        head, _, tail = t.rpartition(",")
+        t = (head.replace(",", "") + "." + tail) if len(tail) <= 2 else t.replace(",", "")
     try:
-        x = float(str(v).replace("$", "").replace(",", "").strip())
+        x = float(t)
     except (TypeError, ValueError):
         return None
     return x if x > 0 else None
@@ -121,8 +132,9 @@ def analyse(rows, step=None):
             "median": {k: sorted(r[i] for r in rows)[len(rows) // 2] for i, k in enumerate(KEYS)}}
 
 
-def report(res, dropped, price=None):
-    m = lambda v: "n/a" if v is None else "$%.2f" % v
+def report(res, dropped, price=None, currency="USD"):
+    cur = "R$ " if str(currency).upper() == "BRL" else "$"
+    m = lambda v: "n/a" if v is None else cur + ("%.2f" % v if cur == "$" else ("%.2f" % v).replace(".", ","))
     p = res["points"]
     L = ["# Price sensitivity", "",
          "%d complete answers%s. Simulated buyers: use this to pick what to test, not as the final word." % (
@@ -148,6 +160,7 @@ def main(argv=None):
     ap.add_argument("--price", type=float, help="your current price, to place it on the range")
     ap.add_argument("--out", help="write the report here (markdown)")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--moeda", "--currency", dest="currency", default="USD", help="USD (default) or BRL")
     a = ap.parse_args(argv)
     try:
         rows, dropped = read(a.source)
@@ -158,7 +171,7 @@ def main(argv=None):
     if a.json:
         print(json.dumps(dict(res, dropped=dropped), indent=1))
         return 0
-    text = report(res, dropped, a.price)
+    text = report(res, dropped, a.price, a.currency)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as fh:
             fh.write(text)

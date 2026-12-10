@@ -103,7 +103,7 @@ def deal(customer, n=100, seed=7):
             "name": names[i],
             "age": rng.randint(int(age[0]), int(age[1])),
             "segment": s["name"],
-            "income": int(round(rng.uniform(lo, hi), -3)),
+            "income": int(round(rng.uniform(lo, hi), -2 if hi < 20000 else -3)),
             "behaviour": b["name"],
             "behaviour_how": b.get("how", ""),
             "objection": objections[rng.randrange(len(objections))],
@@ -161,7 +161,7 @@ def load_state(d):
 BRIEF = """You are a simulated buyer on a consumer panel. A founder wants to know, before spending any money, whether real people like you would buy. Your answer is only useful if it is honest: most people do not buy most things, and a polite yes is worse than a clear no.
 
 === WHO YOU ARE ===
-{name}, {age}. {segment}. You earn about ${income:,} a year.
+{name}, {age}. {segment}. {income_line}
 How you buy: {behaviour}. {behaviour_how}
 {habit_line}The first thing that comes to mind when you hear an offer like this: "{objection}"
 You are one of these people: {target}.
@@ -171,7 +171,7 @@ You are one of these people: {target}.
 {pitch}
 === END ===
 
-Decide as {name} would, with {name}'s money, habits and doubts, in a normal week. Do not be agreeable. Do not invent facts about the business beyond what is written above.
+{lang_line}Decide as {name} would, with {name}'s money, habits and doubts, in a normal week. Do not be agreeable. Do not invent facts about the business beyond what is written above.
 
 Create the file {out} with your file-writing tool (do not just print the answer in your reply) containing ONLY this JSON, no markdown fence, nothing else:
 {{
@@ -190,6 +190,27 @@ Create the file {out} with your file-writing tool (do not just print the answer 
 """
 
 
+def _brl(customer):
+    return str(customer.get("currency", "")).upper() == "BRL"
+
+
+def money(v, customer):
+    """$85,000 or R$ 8.500, by the customer file's currency."""
+    s = "{:,}".format(int(v))
+    return ("R$ " + s.replace(",", ".")) if _brl(customer) else ("$" + s)
+
+
+def income_line(c, customer):
+    period = str(customer.get("income_period", "year")).lower()
+    if _brl(customer):
+        return "Voce ganha cerca de %s %s." % (money(c["income"], customer), "por mes" if period.startswith("m") else "por ano")
+    return "You earn about %s a %s." % (money(c["income"], customer), "month" if period.startswith("m") else "year")
+
+
+LANG_BR = ("Voce mora no Brasil. Escreva reason, objection e would_change_my_mind em portugues do Brasil, "
+           "como voce falaria. Os precos sao em reais: responda os quatro precos como numeros simples (12.5, nao \"R$ 12,50\").\n\n")
+
+
 def write_briefs(d, wave=WAVE):
     state, cards = load_state(d)
     target = state["customer"]["target"]
@@ -200,7 +221,8 @@ def write_briefs(d, wave=WAVE):
             continue
         brief = BRIEF.format(pitch=state["pitch"], target=target, out=os.path.abspath(out),
                              habit_line=("Your day: %s.\n" % c["habit"]) if c.get("habit") else "",
-                             reasons=" / ".join(REASONS), **c)
+                             reasons=" / ".join(REASONS), income_line=income_line(c, state["customer"]),
+                             lang_line=LANG_BR if _brl(state["customer"]) else "", **c)
         bp = _path(d, "briefs", c["id"] + ".md")
         with open(bp, "w", encoding="utf-8") as fh:
             fh.write(brief)
@@ -297,8 +319,9 @@ def tally(d):
     incomes = sorted(r["income"] for r in rows)
     cut1, cut2 = incomes[len(incomes) // 3], incomes[2 * len(incomes) // 3]
     for r in rows:
-        r["income_band"] = ("under $%s" % "{:,}".format(cut1)) if r["income"] < cut1 else (
-            ("$%s and up" % "{:,}".format(cut2)) if r["income"] >= cut2 else "$%s to $%s" % ("{:,}".format(cut1), "{:,}".format(cut2)))
+        cu = state["customer"]
+        r["income_band"] = ("under %s" % money(cut1, cu)) if r["income"] < cut1 else (
+            ("%s and up" % money(cut2, cu)) if r["income"] >= cut2 else "%s to %s" % (money(cut1, cu), money(cut2, cu)))
 
     no = [r for r in rows if not r["buys"]]
     yes = [r for r in rows if r["buys"]]

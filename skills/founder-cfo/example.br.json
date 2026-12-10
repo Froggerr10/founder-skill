@@ -1,0 +1,29 @@
+{
+  "business": "Exemplo hipotetico: barra proteica, caixa com 12, vendida em marketplace",
+  "unit": "caixa",
+  "currency": "BRL",
+  "price": 119.90,
+  "variable": [
+    {"label": "Custo da caixa no fornecedor (estimativa)", "cost": 52.00},
+    {"label": "Embalagem de envio", "cost": 3.50},
+    {"label": "Tarifa fixa por venda do canal (estimativa)", "cost": 6.00}
+  ],
+  "percent_of_price": [
+    {"label": "Comissao do marketplace (estimativa)", "pct": 14},
+    {"label": "Antecipacao de recebiveis", "pct": 2}
+  ],
+  "brasil": {"regime": "simples", "anexo": "I"},
+  "fixed_monthly": [
+    {"label": "Pro-labore e ajudante", "cost": 6000},
+    {"label": "Armazenagem", "cost": 1200},
+    {"label": "Ferramentas e contador", "cost": 700}
+  ],
+  "startup": [
+    {"label": "Estoque inicial", "cost": 15000},
+    {"label": "Fotos e anuncios de lancamento", "cost": 3000},
+    {"label": "Abertura e registros", "cost": 1500}
+  ],
+  "days_per_month": 30,
+  "plan_per_day": 12,
+  "ramp_per_day": [3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 12, 12]
+}

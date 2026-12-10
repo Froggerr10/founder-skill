@@ -31,7 +31,7 @@ matcha café). It needs:
 | field | what goes in it |
 | --- | --- |
 | `unit` | what one sale is: a cup, an order, a client-month, a seat |
-| `price` | price per unit before tax |
+| `price` | price per unit before tax (in Brazil: the final price the buyer pays, taxes included; see Modo Brasil) |
 | `variable` | the cost of ONE unit: ingredients, packaging, shipping, card fees, per-sale commissions |
 | `fixed_monthly` | what you pay every month regardless: rent, salaries, software, insurance |
 | `startup` | one-off spend before opening: deposits, build-out, equipment, first inventory, launch ads |
@@ -47,6 +47,33 @@ Where the numbers come from, in this order:
    `founder/cfo-sources.md`.
 3. Your estimate, clearly marked as an estimate, with the reasoning. Never present
    an estimate as a fact.
+
+### Modo Brasil
+
+Use it whenever the business sells in Brazil (shape: `example.br.json`). In Brazil
+the shelf price already contains the tax, and card and channel fees are a share of
+the price, so they fall when the price falls. Put them in the right place:
+
+| field | what goes in it |
+| --- | --- |
+| `currency` | `"BRL"`: the report prints R$ 1.234,56 |
+| `price` | the final price the buyer pays, taxes included |
+| `variable` | only costs in reais per unit: product, packaging, shipping you pay, a fixed fee per sale |
+| `percent_of_price` | `[{label, pct}]` in percent: card MDR (by the mix of Pix, debit, credit and instalments), receivables anticipation, marketplace or app commission, royalties, sales commission |
+| `brasil` | the tax on the sale. Simples: `{"regime": "simples", "anexo": "I"}` (I comercio, II industria, III/IV/V servicos; III or V depends on the Fator R, ask the accountant). The tool computes the effective rate from the LC 123 tables, with RBT12 = 12 months at the plan volume, unless you give `rbt12`. Any other regime: `{"regime": "manual", "aliquota_pct": N, "label": "Lucro Presumido"}` with the total rate on revenue the accountant gives |
+
+Do not put card fees or commissions in `variable` as fixed reais: the what-ifs
+would then be wrong. Never guess a Lucro Presumido or Lucro Real rate: from 2027
+the CBS replaces PIS and Cofins, so those rates change; ask the user's accountant
+and mark the number as theirs. Fees and commissions come from the provider's
+current public price page, with the link in `founder/cfo-sources.md`, or from the
+user's own contract.
+
+The price that reaches a target net margin (gross-up by division, the right way):
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/unit_economics.py" founder/numbers.json --margem-alvo 15
+```
 
 Ask the user for anything only they know (rent quoted, wages they will pay). Use the
 price from `founder/pricing.md` or `founder/pitch.md` if those exist.
@@ -91,7 +118,7 @@ Add a short section at the top of `founder/cfo.md`, in plain words:
 ## Rules
 
 - Every number in your note comes from the tool's output or an input you can name.
-- Revenue is before tax; say if the user's market adds sales tax on top.
+- Revenue is before tax; say if the user's market adds sales tax on top. In Modo Brasil revenue includes the tax and the tool deducts it as a percent of the price.
 - Not financial, tax or legal advice. Say once that an accountant should check the
   structure, payroll costs and tax before money moves.
 
